@@ -99,6 +99,33 @@ configure<ApplicationExtension> {
                 enableV3Signing = true
                 enableV4Signing = true
             }
+        } else {
+            val localPropertiesFile = project.rootProject.file("local.properties")
+            if (localPropertiesFile.exists()) {
+                val properties = Properties()
+                properties.load(localPropertiesFile.inputStream())
+                val storePath = properties["release.storeFile"]?.toString()
+                val storePasswordProp = properties["release.storePassword"]?.toString()
+                val keyAliasProp = properties["release.keyAlias"]?.toString()
+                val keyPasswordProp = properties["release.keyPassword"]?.toString()
+                if (
+                    !storePath.isNullOrBlank() &&
+                    !storePasswordProp.isNullOrBlank() &&
+                    !keyAliasProp.isNullOrBlank() &&
+                    !keyPasswordProp.isNullOrBlank()
+                ) {
+                    create("localRelease") {
+                        storeFile = project.rootProject.file(storePath)
+                        storePassword = storePasswordProp
+                        keyAlias = keyAliasProp
+                        keyPassword = keyPasswordProp
+                        enableV1Signing = true
+                        enableV2Signing = true
+                        enableV3Signing = true
+                        enableV4Signing = true
+                    }
+                }
+            }
         }
     }
 
@@ -121,6 +148,8 @@ configure<ApplicationExtension> {
                     val signingConfigName = properties["release.signing.config"]?.toString()
                     if (signingConfigName != null) {
                         signingConfig = signingConfigs.getByName(signingConfigName)
+                    } else if (signingConfigs.findByName("localRelease") != null) {
+                        signingConfig = signingConfigs.getByName("localRelease")
                     }
                 }
             }
@@ -131,6 +160,9 @@ configure<ApplicationExtension> {
             isShrinkResources = false
             isDebuggable = true
             applicationIdSuffix = ".debug"
+            if (signingConfigs.findByName("localRelease") != null) {
+                signingConfig = signingConfigs.getByName("localRelease")
+            }
         }
     }
     flavorDimensions += "version"
