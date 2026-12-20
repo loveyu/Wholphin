@@ -189,6 +189,7 @@ class PlaybackViewModel
         internal lateinit var itemId: UUID
         internal lateinit var currentItem: PlaylistItem
         internal var forceTranscoding: Boolean = false
+        private var attemptedTranscodeFallback: Boolean = false
         private var activityListener: TrackActivityPlaybackListener? = null
         private var trackChangeListener: TracksChangedListener? = null
         private val jobs = mutableListOf<Job>()
@@ -458,6 +459,7 @@ class PlaybackViewModel
                 Timber.i("Playing ${item.id}")
 
                 // New item, so we can clear the media segment tracker & subtitle cues
+                attemptedTranscodeFallback = false
                 resetSegmentState()
                 _state.update { it.copy(subtitleCues = emptyList()) }
 
@@ -1433,6 +1435,17 @@ class PlaybackViewModel
                         }
 
                         PlayMethod.DIRECT_STREAM, PlayMethod.DIRECT_PLAY -> {
+                            // Guard against infinite retry loops when the server refuses transcoding
+                            if (attemptedTranscodeFallback) {
+                                Timber.w("Already attempted transcode fallback for ${it.playMethod}, aborting playback")
+                                _state.update { s ->
+                                    s.copy(
+                                        loading = LoadingState.Error("Error during playback", error),
+                                    )
+                                }
+                                return@let
+                            }
+                            attemptedTranscodeFallback = true
                             Timber.w("Playback error during ${it.playMethod}, falling back to transcoding")
                             val currentPlayback = state.value.currentPlayback
                             if (currentPlayback == null) {
@@ -1447,6 +1460,16 @@ class PlaybackViewModel
                                 enableDirectPlay = false,
                                 enableDirectStream = false,
                             )
+                            val updatedMethod = state.value.currentPlayback?.playMethod
+                            if (updatedMethod != PlayMethod.TRANSCODE) {
+                                Timber.w("Transcode fallback unavailable (playMethod=$updatedMethod), aborting playback")
+                                _state.update { s ->
+                                    s.copy(
+                                        loading = LoadingState.Error("Error during playback", error),
+                                    )
+                                }
+                                return@let
+                            }
                             withContext(WholphinDispatchers.Main) {
                                 player.prepare()
                                 player.play()
