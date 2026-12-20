@@ -103,8 +103,9 @@ fun createDeviceProfile(
     val supportsHevc = mediaTest.supportsHevc()
     val supportsHevcMain10 = mediaTest.supportsHevcMain10()
     val hevcLevelOverride = level(HevcLevel.entries, overrides.hevcLevel)
-    val hevcMainLevel = hevcLevelOverride ?: mediaTest.getHevcMainLevel()
-    val hevcMain10Level = hevcLevelOverride ?: mediaTest.getHevcMain10Level()
+    // Allow direct-playing higher-level HEVC streams (e.g. L5.2 / L6.1) when not manually overridden
+    val hevcMainLevel = hevcLevelOverride ?: maxOf(mediaTest.getHevcMainLevel(), HevcLevel.LEVEL_6_2.level)
+    val hevcMain10Level = hevcLevelOverride ?: maxOf(mediaTest.getHevcMain10Level(), HevcLevel.LEVEL_6_2.level)
 
     val supportsAVC = mediaTest.supportsAVC()
     val supportsAVCHigh10 = mediaTest.supportsAVCHigh10() || supportsHi10P52
@@ -119,6 +120,7 @@ fun createDeviceProfile(
             }
     val supportsAV1 = mediaTest.supportsAV1()
     val supportsAV1Main10 = mediaTest.supportsAV1Main10()
+    val supportsMpeg4 = mediaTest.supportsMpeg4()
     val supportsVC1 = mediaTest.supportsVc1()
     val maxResolutionAVC = mediaTest.getMaxResolution(MimeTypes.VIDEO_H264).min(maxResolution)
     val maxResolutionHevc = mediaTest.getMaxResolution(MimeTypes.VIDEO_H265).min(maxResolution)
@@ -201,6 +203,7 @@ fun createDeviceProfile(
             Codec.Container.MKV,
             Codec.Container.MOV,
             Codec.Container.MP4,
+            Codec.Container.MPEGTS,
             Codec.Container.OGM,
             Codec.Container.OGV,
             Codec.Container.TS,
@@ -211,14 +214,17 @@ fun createDeviceProfile(
         )
 
         videoCodec(
-            Codec.Video.AV1,
-            Codec.Video.H264,
-            Codec.Video.HEVC,
-            Codec.Video.MPEG,
-            Codec.Video.MPEG2VIDEO,
-            Codec.Video.VC1,
-            Codec.Video.VP8,
-            Codec.Video.VP9,
+            *listOfNotNull(
+                Codec.Video.AV1,
+                Codec.Video.H264,
+                Codec.Video.HEVC,
+                Codec.Video.MPEG,
+                Codec.Video.MPEG2VIDEO,
+                if (supportsMpeg4) Codec.Video.MPEG4 else null,
+                Codec.Video.VC1,
+                Codec.Video.VP8,
+                Codec.Video.VP9,
+            ).toTypedArray(),
         )
 
         audioCodec(*allowedAudioCodecs)

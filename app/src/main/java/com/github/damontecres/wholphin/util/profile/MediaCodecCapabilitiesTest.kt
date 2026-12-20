@@ -255,6 +255,8 @@ class MediaCodecCapabilitiesTest(
             }?.second ?: 0
     }
 
+    fun supportsMpeg4(): Boolean = hasCodecForMime(MediaFormat.MIMETYPE_VIDEO_MPEG4)
+
     fun supportsVc1(): Boolean = hasCodecForMime(MimeTypes.VIDEO_VC1)
 
     private fun getDecoderLevel(

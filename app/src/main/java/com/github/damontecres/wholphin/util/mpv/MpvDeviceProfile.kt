@@ -59,6 +59,7 @@ val mpvDeviceProfile =
                 Codec.Video.HEVC,
                 Codec.Video.MPEG,
                 Codec.Video.MPEG2VIDEO,
+                Codec.Video.MPEG4,
                 Codec.Video.VP8,
                 Codec.Video.VP9,
             )
