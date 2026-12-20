@@ -265,7 +265,10 @@ class SwitchServerViewModel
 
         fun discoverServers() {
             viewModelScope.launchIO {
-                jellyfin.discovery.discoverLocalServers().collect { server ->
+                // Default SDK timeout (500ms) is too short for some TV/Wi-Fi networks
+                jellyfin.discovery
+                    .discoverLocalServers(timeout = 3_000)
+                    .collect { server ->
                     val jellyfinServer =
                         JellyfinServer(
                             server.id.toUUID(),
